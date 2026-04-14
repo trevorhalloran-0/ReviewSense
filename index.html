@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReviewSense</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f5f3;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 740px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    header p {
+      font-size: 15px;
+      color: #666;
+      margin-top: 6px;
+    }
+
+    /* Input section */
+    .input-card {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #1a1a1a;
+      background: #fafafa;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 12px;
+      resize: vertical;
+      line-height: 1.6;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #888;
+      background: #fff;
+    }
+
+    textarea:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .input-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .review-count {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-analyze {
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      background: #1a1a1a;
+      color: #fff;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-analyze:hover { background: #333; }
+    .btn-analyze:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-reset {
+      font-size: 13px;
+      color: #888;
+      cursor: pointer;
+      background: none;
+      border: none;
+      text-decoration: underline;
+      display: none;
+    }
+
+    /* Loading */
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #888;
+      margin-top: 12px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #ddd;
+      border-top-color: #888;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Warning */
+    .warn-box {
+      background: #fffbea;
+      border: 1px solid #f0d060;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #7a5f00;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    /* Error */
+    .error-box {
+      background: #fff0f0;
+      border: 1px solid #f5c0c0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #c0392b;
+      margin-top: 12px;
+      display: none;
+      line-height: 1.6;
+    }
+
+    .error-box details { margin-top: 6px; }
+    .error-box summary { cursor: pointer; font-size: 12px; opacity: 0.8; }
+    .error-box pre {
+      margin-top: 6px;
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-family: monospace;
+      opacity: 0.85;
+    }
+
+    /* Results */
+    .results { display: none; }
+
+    .score-card {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .score-left { min-width: 180px; }
+
+    .score-pct {
+      font-size: 36px;
+      font-weight: 600;
+      color: #1a1a1a;
+      line-height: 1.1;
+    }
+
+    .score-label {
+      font-size: 13px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .score-bar-wrap {
+      flex: 1;
+      height: 8px;
+      background: #eee;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .score-bar {
+      height: 100%;
+      border-radius: 99px;
+      background: #1D9E75;
+      width: 0%;
+      transition: width 0.7s ease;
+    }
+
+    .themes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .themes-grid { grid-template-columns: 1fr; }
+    }
+
+    .theme-card {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+    }
+
+    .theme-card-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #999;
+      margin-bottom: 12px;
+    }
+
+    .theme-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #1a1a1a;
+      line-height: 1.5;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+
+    .dot-pos { background: #1D9E75; }
+    .dot-neg { background: #D85A30; }
+
+    .action-card {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-left: 3px solid #378ADD;
+      border-radius: 0 12px 12px 0;
+      padding: 1rem 1.25rem;
+    }
+
+    .action-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #378ADD;
+      margin-bottom: 6px;
+    }
+
+    .action-text {
+      font-size: 14px;
+      color: #1a1a1a;
+      line-height: 1.6;
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      font-size: 12px;
+      color: #bbb;
+      text-align: center;
+    }
+
+    /* API key section */
+    .api-section {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .api-section label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #444;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .api-section input[type="password"] {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: monospace;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #fafafa;
+      color: #1a1a1a;
+      transition: border-color 0.15s;
+    }
+
+    .api-section input[type="password"]:focus {
+      outline: none;
+      border-color: #888;
+    }
+
+    .api-hint {
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 5px;
+    }
+
+    .api-hint a { color: #378ADD; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <h1>ReviewSense</h1>
+      <p>Paste customer reviews to get instant sentiment analysis and actionable insights.</p>
+    </header>
+
+    <!-- API Key input (needed when running outside Claude.ai) -->
+    <div class="api-section">
+      <label for="api-key">Anthropic API key</label>
+      <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off" />
+      <p class="api-hint">
+        Your key is never stored or sent anywhere except directly to Anthropic.
+        Get one at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>.
+      </p>
+    </div>
+
+    <!-- Review input -->
+    <div class="input-card">
+      <textarea id="review-input" placeholder="Paste your customer reviews here — one per line, or separated by blank lines..."></textarea>
+      <div class="input-footer">
+        <span class="review-count" id="review-count">Waiting for reviews…</span>
+        <div class="btn-row">
+          <button class="btn-analyze" id="analyze-btn" onclick="analyzeReviews()">Analyze reviews</button>
+          <button class="btn-reset" id="reset-btn" onclick="resetTool()">Start over</button>
+        </div>
+      </div>
+      <div class="loading" id="loading"><div class="spinner"></div> Analyzing with AI…</div>
+      <div class="error-box" id="error-msg"></div>
+    </div>
+
+    <!-- Results -->
+    <div class="results" id="results">
+      <div class="warn-box" id="warn-msg"></div>
+
+      <div class="score-card">
+        <div class="score-left">
+          <div class="score-pct" id="score-pct">—</div>
+          <div class="score-label">Overall sentiment score</div>
+        </div>
+        <div class="score-bar-wrap">
+          <div class="score-bar" id="score-bar"></div>
+        </div>
+      </div>
+
+      <div class="themes-grid">
+        <div class="theme-card">
+          <div class="theme-card-title">Top positive themes</div>
+          <div id="pos-themes"></div>
+        </div>
+        <div class="theme-card">
+          <div class="theme-card-title">Top complaint themes</div>
+          <div id="neg-themes"></div>
+        </div>
+      </div>
+
+      <div class="action-card">
+        <div class="action-label">Recommended action</div>
+        <div class="action-text" id="action-text">—</div>
+      </div>
+    </div>
+
+    <footer>ReviewSense &mdash; built with the Anthropic API</footer>
+
+  </div>
+
+  <script>
+    const textarea = document.getElementById('review-input');
+    const countEl  = document.getElementById('review-count');
+
+    function countReviews(text) {
+      if (!text.trim()) return 0;
+      const byBlankLine = text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+      if (byBlankLine.length > 1) return byBlankLine.length;
+      const byNewline = text.split('\n').map(s => s.trim()).filter(s => s.length > 15);
+      return Math.max(byNewline.length, 1);
+    }
+
+    textarea.addEventListener('input', () => {
+      const n = countReviews(textarea.value);
+      countEl.textContent = n === 0
+        ? 'Waiting for reviews…'
+        : `${n} review${n !== 1 ? 's' : ''} detected`;
+    });
+
+    function resetTool() {
+      textarea.value = '';
+      textarea.disabled = false;
+      countEl.textContent = 'Waiting for reviews…';
+      document.getElementById('results').style.display = 'none';
+      document.getElementById('error-msg').style.display = 'none';
+      document.getElementById('reset-btn').style.display = 'none';
+      document.getElementById('analyze-btn').disabled = false;
+    }
+
+    function showError(msg, detail) {
+      const el = document.getElementById('error-msg');
+      el.style.display = 'block';
+      el.innerHTML = msg + (detail
+        ? `<details><summary>Show details</summary><pre>${detail}</pre></details>`
+        : '');
+    }
+
+    async function analyzeReviews() {
+      const text   = textarea.value.trim();
+      const apiKey = document.getElementById('api-key').value.trim();
+
+      if (!text) { alert('Please paste some reviews first.'); return; }
+      if (!apiKey) { alert('Please enter your Anthropic API key above.'); return; }
+
+      const n      = countReviews(text);
+      const btn    = document.getElementById('analyze-btn');
+      const loading = document.getElementById('loading');
+      const results = document.getElementById('results');
+      const warnEl  = document.getElementById('warn-msg');
+
+      btn.disabled = true;
+      textarea.disabled = true;
+      loading.style.display = 'flex';
+      results.style.display = 'none';
+      document.getElementById('error-msg').style.display = 'none';
+
+      const systemPrompt = `You are a business analyst specialising in customer feedback.
+Analyse the provided customer reviews and return ONLY a valid JSON object — no markdown, no prose, no code fences.
+The JSON must have exactly these fields:
+{
+  "sentiment_score": <integer 0-100 representing % positive sentiment>,
+  "sentiment_label": "<e.g. Mostly Positive, Mixed, Mostly Negative>",
+  "positive_themes": ["<theme 1>", "<theme 2>", "<theme 3>"],
+  "complaint_themes": ["<theme 1>", "<theme 2>", "<theme 3>"],
+  "recommended_action": "<one specific, actionable business recommendation based on the most common complaint>"
+}
+Rules:
+- Only include themes clearly supported by the reviews. If fewer than 3 distinct themes exist, return fewer.
+- Do not invent themes not present in the text.
+- recommended_action must be concrete and specific, not generic advice.
+- Return ONLY the JSON object, nothing else.`;
+
+      let rawResponse = '';
+      try {
+        const resp = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true'
+          },
+          body: JSON.stringify({
+            model: 'claude-haiku-4-5-20251001',
+            max_tokens: 1000,
+            system: systemPrompt,
+            messages: [{ role: 'user', content: `Analyse these customer reviews:\n\n${text}` }]
+          })
+        });
+
+        const data = await resp.json();
+
+        if (!resp.ok) {
+          const detail = data?.error?.message || JSON.stringify(data);
+          loading.style.display = 'none';
+          btn.disabled = false;
+          textarea.disabled = false;
+          showError(`API error ${resp.status}: ${data?.error?.type || 'unknown'}`, detail);
+          return;
+        }
+
+        rawResponse = (data.content || []).map(b => b.text || '').join('');
+        const clean  = rawResponse.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(clean);
+
+        loading.style.display = 'none';
+        results.style.display = 'block';
+        document.getElementById('reset-btn').style.display = 'inline';
+
+        warnEl.style.display = n < 3 ? 'block' : 'none';
+        warnEl.textContent = 'Note: Fewer than 3 reviews were detected — results may not be reliable.';
+
+        const pct = Math.round(parsed.sentiment_score);
+        document.getElementById('score-pct').textContent = `${pct}% ${parsed.sentiment_label || ''}`;
+
+        const barColor = pct >= 65 ? '#1D9E75' : pct >= 40 ? '#BA7517' : '#D85A30';
+        const bar = document.getElementById('score-bar');
+        bar.style.background = barColor;
+        setTimeout(() => { bar.style.width = pct + '%'; }, 50);
+
+        document.getElementById('pos-themes').innerHTML =
+          (parsed.positive_themes || []).map(t =>
+            `<div class="theme-item"><span class="dot dot-pos"></span>${t}</div>`
+          ).join('') || '<div class="theme-item" style="color:#aaa">None identified</div>';
+
+        document.getElementById('neg-themes').innerHTML =
+          (parsed.complaint_themes || []).map(t =>
+            `<div class="theme-item"><span class="dot dot-neg"></span>${t}</div>`
+          ).join('') || '<div class="theme-item" style="color:#aaa">None identified</div>';
+
+        document.getElementById('action-text').textContent = parsed.recommended_action || '—';
+
+      } catch (e) {
+        loading.style.display = 'none';
+        btn.disabled = false;
+        textarea.disabled = false;
+        if (e instanceof SyntaxError) {
+          showError('The AI returned an unexpected response format. Please try again.', rawResponse.slice(0, 500));
+        } else {
+          showError('Network error — could not reach the API. Check your connection and try again.', e.message);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
